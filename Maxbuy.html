@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Max Buy</title>
+<meta name="description" content="Max Buy helps clothing resellers decide what to buy, what to pay, and how to list it, from photos of the tag and item.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Layout: one column that reads like a thrift hang tag. The verdict card and the calculator are the two bold objects; everything else stays quiet. */
+  --paper: #f4f3ef;
+  --ink: #16181d;
+  --muted: #5b5f68;
+  --rule: #d9d7cf;
+  --card: #ffffff;
+  --accent: #127a4a;
+  --accent-soft: #e2f1e8;
+  --sticker: #f2c230;
+  --warn: #a15c00;
+  --warn-soft: #fbefd9;
+  --bad: #b3261e;
+  --bad-soft: #f9e3e1;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #121417; --ink: #ecebe6; --muted: #a3a6ad; --rule: #2a2d33;
+    --card: #1b1e23; --accent: #43c486; --accent-soft: #163626; --sticker: #e3b623;
+    --warn: #f0b04f; --warn-soft: #3a2c12; --bad: #f2867d; --bad-soft: #3d1a18;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #121417; --ink: #ecebe6; --muted: #a3a6ad; --rule: #2a2d33;
+  --card: #1b1e23; --accent: #43c486; --accent-soft: #163626; --sticker: #e3b623;
+  --warn: #f0b04f; --warn-soft: #3a2c12; --bad: #f2867d; --bad-soft: #3d1a18;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  background: var(--paper); color: var(--ink);
+  font-family: var(--display); font-size: 17px; line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* Header */
+.top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--rule); }
+.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-stretch: 75%; font-size: 22px; letter-spacing: 0.02em; text-transform: uppercase; text-decoration: none; color: var(--ink); }
+.brand svg { width: 26px; height: 26px; }
+nav ul { display: flex; gap: 22px; list-style: none; margin: 0; padding: 0; }
+nav a { color: var(--muted); text-decoration: none; font-size: 15px; font-weight: 500; }
+nav a:hover { color: var(--ink); }
+.status { font-family: var(--mono); font-size: 12.5px; color: var(--muted); border: 1px solid var(--rule); border-radius: 999px; padding: 4px 12px; white-space: nowrap; }
+
+/* Hero */
+.hero { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 56px; align-items: center; padding: 64px 0 76px; }
+.eyebrow { font-family: var(--mono); font-size: 13px; color: var(--muted); letter-spacing: 0.04em; margin: 0 0 18px; }
+h1 { font-weight: 900; font-stretch: 68%; font-size: clamp(46px, 7.4vw, 92px); line-height: 0.92; letter-spacing: -0.01em; text-transform: uppercase; margin: 0 0 24px; text-wrap: balance; }
+h1 .hl { color: var(--accent); }
+.lede { font-size: 20px; color: var(--muted); max-width: 36ch; margin: 0 0 28px; }
+.lede strong { color: var(--ink); font-weight: 600; }
+.define { font-size: 15.5px; color: var(--muted); max-width: 46ch; margin: -12px 0 28px; padding-left: 14px; border-left: 3px solid var(--accent); }
+.define b { color: var(--ink); }
+.ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+.btn { display: inline-flex; gap: 10px; align-items: center; font-family: var(--mono); font-size: 14px; font-weight: 600; padding: 12px 18px; border-radius: 6px; text-decoration: none; border: 1.5px solid var(--ink); }
+.btn.solid { color: var(--paper); background: var(--ink); }
+.btn.ghost { color: var(--ink); background: transparent; }
+
+.tag { position: relative; background: var(--card); border: 1.5px solid var(--ink); border-radius: 14px; padding: 30px 26px 22px; box-shadow: 8px 8px 0 var(--ink); max-width: 380px; justify-self: end; width: 100%; }
+.tag::before { content: ""; position: absolute; top: 14px; left: 50%; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; border: 1.5px solid var(--ink); background: var(--paper); }
+.tag .item { margin-top: 10px; font-weight: 700; font-size: 19px; line-height: 1.25; }
+.tag .meta { font-family: var(--mono); font-size: 12.5px; color: var(--muted); margin: 4px 0 18px; }
+.verdict { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--accent-soft); border-radius: 8px; padding: 12px 14px; margin-bottom: 16px; }
+.verdict .call { font-weight: 900; font-stretch: 75%; font-size: 30px; text-transform: uppercase; color: var(--accent); letter-spacing: 0.02em; }
+.verdict .conf { font-family: var(--mono); font-size: 12px; color: var(--muted); text-align: right; white-space: pre-line; }
+.verdict.haggle { background: var(--warn-soft); } .verdict.haggle .call { color: var(--warn); }
+.verdict.leave { background: var(--bad-soft); } .verdict.leave .call { color: var(--bad); }
+.verdict.none { background: var(--rule); } .verdict.none .call { color: var(--muted); font-size: 22px; }
+.rows { display: grid; margin: 0; }
+.rows div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px dashed var(--rule); font-size: 15px; }
+.rows dt { color: var(--muted); margin: 0; }
+.rows dd { margin: 0; font-family: var(--mono); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.rows .big dd { font-size: 17px; }
+.sticker { position: absolute; top: -18px; right: -14px; background: var(--sticker); color: #16181d; font-family: var(--mono); font-weight: 600; font-size: 13px; border-radius: 50%; width: 70px; height: 70px; display: grid; place-items: center; text-align: center; line-height: 1.1; transform: rotate(10deg); border: 1.5px solid #16181d; }
+.example-note { font-family: var(--mono); font-size: 11.5px; color: var(--muted); margin: 12px 0 0; }
+
+/* Sections */
+section.band { border-top: 1px solid var(--rule); padding: 72px 0; }
+.kicker { font-family: var(--mono); font-size: 13px; color: var(--muted); margin: 0 0 10px; }
+h2 { font-weight: 900; font-stretch: 72%; font-size: clamp(32px, 4.4vw, 50px); line-height: 1; text-transform: uppercase; margin: 0 0 14px; text-wrap: balance; }
+h3 { text-wrap: balance; }
+.section-lede { color: var(--muted); max-width: 62ch; margin: 0 0 40px; font-size: 18px; }
+
+.problem { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.problem div { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 22px; }
+.problem .q { font-weight: 800; font-size: 20px; margin: 0 0 8px; }
+.problem p { margin: 0; color: var(--muted); font-size: 16px; }
+
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; list-style: none; padding: 0; margin: 0; }
+.steps li { border-top: 3px solid var(--ink); padding-top: 16px; }
+.steps .n { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.steps h3 { font-size: 21px; margin: 6px 0 8px; font-weight: 800; }
+.steps p { margin: 0 0 10px; color: var(--muted); }
+.steps ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 15.5px; }
+
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.mode { border: 1.5px solid var(--ink); border-radius: 12px; padding: 26px; background: var(--card); }
+.mode .label { font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+.mode h3 { font-size: 26px; font-weight: 900; font-stretch: 75%; text-transform: uppercase; margin: 6px 0 10px; }
+.mode p { color: var(--muted); margin: 0 0 14px; }
+.mode ol { margin: 0; padding-left: 20px; }
+.mode li { margin: 4px 0; }
+
+.features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 36px; }
+.feature { padding: 20px 0; border-top: 1px solid var(--rule); }
+.feature h3 { font-size: 18px; margin: 0 0 6px; font-weight: 700; }
+.feature p { margin: 0; color: var(--muted); font-size: 16px; }
+
+/* Pricing explainer + calculator */
+.pricing { display: grid; grid-template-columns: 1fr 1fr; gap: 44px; align-items: start; }
+.formula { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 22px; margin: 0 0 20px; font-family: var(--mono); font-size: 14.5px; line-height: 1.7; overflow-x: auto; }
+.formula b { color: var(--accent); font-weight: 600; }
+.plist { margin: 0; padding-left: 20px; }
+.plist li { margin: 8px 0; }
+.plist li span { color: var(--muted); }
+table.conf { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 15px; }
+table.conf th, table.conf td { text-align: left; padding: 10px 8px; border-top: 1px solid var(--rule); vertical-align: top; }
+table.conf th { font-family: var(--mono); font-size: 12.5px; color: var(--muted); font-weight: 500; }
+.pill { display: inline-block; font-family: var(--mono); font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+.pill.high { background: var(--accent-soft); color: var(--accent); }
+.pill.medium { background: var(--warn-soft); color: var(--warn); }
+.pill.low { background: var(--bad-soft); color: var(--bad); }
+
+.calc { background: var(--card); border: 1.5px solid var(--ink); border-radius: 14px; box-shadow: 8px 8px 0 var(--ink); padding: 26px; }
+.calc h3 { margin: 0 0 4px; font-size: 22px; font-weight: 900; font-stretch: 75%; text-transform: uppercase; }
+.calc .sub { margin: 0 0 18px; color: var(--muted); font-size: 15px; }
+.field { display: grid; gap: 6px; margin-bottom: 14px; }
+.field label { font-size: 14px; font-weight: 600; }
+.field .hint { font-size: 13px; color: var(--muted); }
+.field input, .field select { font: inherit; font-family: var(--mono); font-size: 15px; padding: 10px 12px; border: 1.5px solid var(--rule); border-radius: 6px; background: var(--paper); color: var(--ink); width: 100%; }
+.field input:focus, .field select:focus { border-color: var(--accent); }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.calc .out { margin-top: 18px; padding-top: 18px; border-top: 1.5px solid var(--ink); }
+.step { display: grid; grid-template-columns: 28px 1fr; gap: 12px; margin-bottom: 6px; }
+.step .num { width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: var(--paper); font-family: var(--mono); font-size: 13px; font-weight: 600; display: grid; place-items: center; margin-top: 1px; }
+.out-label { font-family: var(--mono); font-size: 12.5px; color: var(--muted); margin: 0 0 8px; text-transform: uppercase; letter-spacing: 0.06em; }
+.plain { margin: 0 0 12px; font-size: 16px; }
+.math { border: 0; margin-top: 10px; }
+.math summary { font-family: var(--mono); font-size: 13px; font-weight: 500; color: var(--muted); padding: 6px 0; }
+.math summary::after { top: 2px; font-size: 18px; }
+.math p { font-family: var(--mono); font-size: 12.5px; color: var(--muted); margin: 4px 0 0; line-height: 1.7; }
+
+
+/* Data sources */
+table.sources { width: 100%; border-collapse: collapse; font-size: 15.5px; }
+table.sources th, table.sources td { text-align: left; padding: 14px 10px; border-top: 1px solid var(--rule); vertical-align: top; }
+table.sources th { font-family: var(--mono); font-size: 12.5px; color: var(--muted); font-weight: 500; }
+table.sources td:first-child { font-weight: 700; }
+.state { font-family: var(--mono); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.state.on { color: var(--accent); } .state.wait { color: var(--warn); } .state.later { color: var(--muted); }
+.table-wrap { overflow-x: auto; }
+.pledges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 40px; }
+.pledge { border-top: 3px solid var(--accent); padding-top: 14px; }
+.pledge h3 { margin: 0 0 6px; font-size: 18px; }
+.pledge p { margin: 0; color: var(--muted); font-size: 16px; }
+
+/* Privacy */
+.privacy { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; }
+.privacy div { padding: 16px 0; border-top: 1px solid var(--rule); }
+.privacy h3 { margin: 0 0 4px; font-size: 17px; }
+.privacy p { margin: 0; color: var(--muted); font-size: 16px; }
+
+/* Roadmap */
+.road { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; list-style: none; padding: 0; margin: 0; position: relative; }
+.road li { padding: 28px 18px 0 0; position: relative; }
+.road li::before { content: ""; position: absolute; top: 8px; left: 0; right: 0; height: 2px; background: var(--rule); }
+.road li::after { content: ""; position: absolute; top: 2px; left: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--paper); border: 2px solid var(--muted); }
+.road li.now::after { background: var(--accent); border-color: var(--accent); }
+.road li.now::before { background: linear-gradient(to right, var(--accent) 0 14px, var(--rule) 14px); }
+.road .when { font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+.road h3 { margin: 4px 0 6px; font-size: 18px; }
+.road p { margin: 0; color: var(--muted); font-size: 15px; }
+
+/* FAQ */
+.faq { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 48px; align-items: start; }
+.faq-groups h3 { font-family: var(--mono); font-size: 12.5px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin: 28px 0 4px; }
+.faq-groups h3:first-child { margin-top: 0; }
+details { border-top: 1px solid var(--rule); }
+details:last-of-type { border-bottom: 1px solid var(--rule); }
+summary { cursor: pointer; list-style: none; padding: 16px 32px 16px 0; font-weight: 700; font-size: 17.5px; position: relative; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; position: absolute; right: 4px; top: 12px; font-family: var(--mono); font-size: 22px; color: var(--muted); }
+details[open] summary::after { content: "\2212"; }
+details .a { padding: 0 0 18px; color: var(--muted); max-width: 64ch; }
+details .a p { margin: 0 0 10px; }
+details .a p:last-child { margin: 0; }
+
+/* Contact */
+.contact { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 40px; align-items: center; background: var(--ink); color: var(--paper); border-radius: 16px; padding: 44px; }
+.contact h2 { color: var(--paper); }
+.contact p { color: color-mix(in srgb, var(--paper) 75%, transparent); margin: 0 0 8px; max-width: 48ch; }
+.contact .mail { font-family: var(--mono); font-size: 18px; color: var(--sticker); word-break: break-all; }
+.contact .copy { margin-top: 14px; font-family: var(--mono); font-size: 14px; font-weight: 600; padding: 10px 16px; border-radius: 6px; border: 1.5px solid var(--paper); background: transparent; color: var(--paper); cursor: pointer; }
+.contact ul { margin: 0; padding-left: 18px; color: color-mix(in srgb, var(--paper) 80%, transparent); }
+.contact li { margin: 6px 0; }
+
+footer { padding: 36px 0 56px; display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; font-family: var(--mono); color: var(--muted); font-size: 12.5px; }
+
+@media (max-width: 900px) {
+  nav { display: none; }
+  .hero, .pricing, .modes, .faq, .contact { grid-template-columns: 1fr; }
+  .hero { gap: 48px; padding: 44px 0 60px; }
+  .tag { justify-self: start; }
+  .problem, .steps, .features, .pledges, .privacy { grid-template-columns: 1fr; }
+  .road { grid-template-columns: 1fr 1fr; row-gap: 28px; }
+  .contact { padding: 30px 24px; }
+}
+@media (max-width: 420px) {
+  .wrap { padding: 0 16px; }
+  .status { display: none; }
+  .sticker { right: -6px; }
+  .grid2 { grid-template-columns: 1fr; }
+  .road { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tag.swing { animation: swing 900ms cubic-bezier(.2,.7,.2,1) both; transform-origin: 50% 0; }
+  @keyframes swing { 0% { transform: rotate(-3deg); } 55% { transform: rotate(1.2deg); } 100% { transform: rotate(0); } }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Max Buy home">
+      <svg viewBox="0 0 26 26" aria-hidden="true"><path d="M3 9 L11 3 H23 V23 H11 L3 17 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="10" cy="13" r="2" fill="currentColor"/></svg>
+      Max Buy
+    </a>
+    <nav aria-label="Sections">
+      <ul>
+        <li><a href="#how">How it works</a></li>
+        <li><a href="#pricing">Pricing math</a></li>
+        <li><a href="#data">Data</a></li>
+        <li><a href="#faq">FAQ</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </nav>
+    <div class="status">In development · 2026</div>
+  </div>
+</header>
+
+<div class="wrap" id="top">
+  <main>
+    <section class="hero">
+      <div>
+        <p class="eyebrow">For people who resell secondhand clothing</p>
+        <h1>Is it worth <span class="hl">flipping?</span></h1>
+        <p class="lede">Take a photo of a clothing tag at the thrift store. Max Buy tells you <strong>if it's worth buying, the most you should pay, what it will likely sell for, and how much you'll make</strong>. Then it writes the listing for you.</p>
+        <p class="define"><b>Why "Max Buy"?</b> Every item gets a max buy price: the most you can pay and still make the profit you want after fees.</p>
+        <div class="ctas">
+          <a class="btn solid" href="#calculator">Try it yourself</a>
+          <a class="btn ghost" href="#contact">Join early access</a>
+        </div>
+      </div>
+
+      <div class="tag swing" aria-label="Example verdict card">
+        <div class="sticker">$14<br>price tag</div>
+        <div class="item">Carhartt Detroit Jacket</div>
+        <div class="meta">Tagged L · duck canvas · from tag photo</div>
+        <div class="verdict">
+          <div class="call">Buy it</div>
+          <div class="conf">based on 8 similar<br>listings online</div>
+        </div>
+        <dl class="rows">
+          <div class="big"><dt>Most you should pay</dt><dd>$17</dd></div>
+          <div><dt>Likely sells for</dt><dd>$49.52</dd></div>
+          <div><dt>Depop fees</dt><dd>$2.08</dd></div>
+          <div class="big"><dt>You'd make at $14</dt><dd>$33.43</dd></div>
+        </dl>
+        <p class="example-note">Example numbers for illustration.</p>
+      </div>
+    </section>
+
+    <section class="band" aria-labelledby="problem-h">
+      <p class="kicker">The problem</p>
+      <h2 id="problem-h">Three questions every reseller answers by guessing</h2>
+      <p class="section-lede">Resellers make dozens of quick decisions in a thrift store aisle and then spend hours at home turning those buys into listings. Most of that work is manual searching and rough math.</p>
+      <div class="problem">
+        <div><p class="q">Is this worth buying?</p><p>Checking what an item goes for means searching several apps while standing in the aisle, often with bad signal.</p></div>
+        <div><p class="q">What should I pay?</p><p>Fees, shipping, and the profit you need all cut into the margin. Few sellers do that math before they reach the register.</p></div>
+        <div><p class="q">How do I list it fast?</p><p>Measuring, writing titles, picking keywords, and pricing each item is the slowest part of reselling.</p></div>
+      </div>
+    </section>
+
+    <section class="band" id="how" aria-labelledby="how-h">
+      <p class="kicker">How it works</p>
+      <h2 id="how-h">Photos in. Verdict, price, and listing out.</h2>
+      <p class="section-lede">One set of photos carries an item from the thrift store aisle to a finished listing and a logged sale.</p>
+      <ol class="steps">
+        <li><span class="n">01</span><h3>Photograph the tag and item</h3>
+          <p>Max Buy reads what's on the tag and what's visible in the photo.</p>
+          <ul><li>Brand, size, fabric, origin, and style number from the tag</li><li>Item type, color, and pattern from the item photo</li><li>Anything it can't read stays blank for you to fill in</li></ul></li>
+        <li><span class="n">02</span><h3>Get a verdict</h3>
+          <p>Buy, haggle, or leave it, with the numbers behind the call.</p>
+          <ul><li>Max buy price after fees, shipping, and your minimum profit</li><li>Sell point, plus a fast price and a patient price</li><li>A confidence label so you know how solid the estimate is</li></ul></li>
+        <li><span class="n">03</span><h3>List it and log the sale</h3>
+          <p>Turn the same photos into a finished listing.</p>
+          <ul><li>Confirm two tape measurements for the item type</li><li>Copy a title, description, and keywords for your platform</li><li>Mark it sold in one tap to see your real profit</li></ul></li>
+      </ol>
+    </section>
+
+    <section class="band" aria-labelledby="modes-h">
+      <p class="kicker">Two ways to use it</p>
+      <h2 id="modes-h">In the store, or at home with a pile</h2>
+      <p class="section-lede">Max Buy works for sellers sourcing new inventory and for sellers who already have more than they can list.</p>
+      <div class="modes">
+        <div class="mode">
+          <span class="label">Store mode</span>
+          <h3>Should I buy this?</h3>
+          <p>For deciding in the aisle, item by item or a whole cart at once.</p>
+          <ol>
+            <li>Snap the tag and item</li>
+            <li>Type the sticker price and tap any flaws</li>
+            <li>Get buy, haggle, or leave it, with your max price</li>
+            <li>Use Haul mode to rank a full cart against a budget</li>
+          </ol>
+        </div>
+        <div class="mode">
+          <span class="label">Listing mode</span>
+          <h3>Clear the backlog</h3>
+          <p>For inventory you already own. No sticker price needed.</p>
+          <ol>
+            <li>Shoot tags one after another into a queue</li>
+            <li>Confirm facts, tape two measurements, tap flaws</li>
+            <li>Get a fast and patient list price</li>
+            <li>Copy each finished listing and mark it listed</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" aria-labelledby="features-h">
+      <p class="kicker">Features</p>
+      <h2 id="features-h">Everything from sourcing to sold</h2>
+      <p class="section-lede">Each feature runs on the same photos and the same pricing engine.</p>
+      <div class="features">
+        <div class="feature"><h3>Hunt list</h3><p>A ranked list of brands and items to look for before you go thrifting, based on rising demand and shrinking supply. Each pick shows why it made the list.</p></div>
+        <div class="feature"><h3>Haul mode</h3><p>Scan a whole cart, set a budget, and see which pieces to keep and which to put back, ranked by profit per dollar.</p></div>
+        <div class="feature"><h3>Honest listings</h3><p>Every fact is labeled as read from the tag or entered by you. The listing writer can't add a size, era, or condition you didn't confirm.</p></div>
+        <div class="feature"><h3>Measurement check</h3><p>Chart measurements are pre-filled as approximate. A quick tape check on the two that matter turns them into measured numbers.</p></div>
+        <div class="feature"><h3>Fit flag</h3><p>If your tape measurement differs from the size chart by an inch or more, the listing says so, for example "tagged L, fits smaller."</p></div>
+        <div class="feature"><h3>Condition pricing</h3><p>Tap a stain, hole, or broken zipper and the price adjusts. The same flaws are written into the listing in plain words.</p></div>
+        <div class="feature"><h3>Clean backgrounds</h3><p>Swap the background for white or wood. The item itself is never retouched, and your original photo is always kept.</p></div>
+        <div class="feature"><h3>List first badge</h3><p>Items in your closet that match a rising trend get flagged, so you list your most in-demand pieces first.</p></div>
+        <div class="feature"><h3>Real profit</h3><p>Profit per item and per month after fees, shipping, and cost. See unsold stock by age and export everything for tax time.</p></div>
+      </div>
+    </section>
+
+    <section class="band" id="pricing" aria-labelledby="pricing-h">
+      <p class="kicker">Pricing math</p>
+      <h2 id="pricing-h">How Max Buy picks a price</h2>
+      <p class="section-lede">In short: Max Buy looks at what similar items are listed for, estimates what one will actually sell for, subtracts fees and the profit you want, and what's left is the most you should pay.</p>
+      <div class="pricing">
+        <div>
+          <div class="formula">
+            center = (<b>median</b> + <b>mean</b>) ÷ 2<br>
+            spread = (75th pct − 25th pct) ÷ median<br>
+            markdown = spread × 0.5, between 5% and 35%<br>
+            sell point = center × (1 − markdown)<br>
+            max buy = safe price − fees − shipping − min profit
+          </div>
+          <ol class="plist">
+            <li><strong>Collect listed prices</strong> <span>for the same brand and item. With 10 or more, the cheapest 5% and priciest 5% are dropped.</span></li>
+            <li><strong>Find the center</strong> <span>by averaging the median and the mean.</span></li>
+            <li><strong>Mark it down</strong> <span>because listed prices run higher than sale prices. A tight range gets a small markdown and a wide one gets a big one.</span></li>
+            <li><strong>Adjust for condition</strong> <span>using the flaws you tapped.</span></li>
+            <li><strong>Protect your buy price</strong> <span>by trimming 10% at medium confidence and 25% at low confidence before the max buy math.</span></li>
+            <li><strong>Learn from sales.</strong> <span>After 10 logged sales, the markdown setting adjusts to match what items actually sold for.</span></li>
+          </ol>
+          <table class="conf" aria-label="Confidence levels">
+            <thead><tr><th>Confidence</th><th>When</th></tr></thead>
+            <tbody>
+              <tr><td><span class="pill high">High</span></td><td>15+ listings in a tight range, or 3+ real sales</td></tr>
+              <tr><td><span class="pill medium">Medium</span></td><td>6+ listings, or 1 to 2 real sales</td></tr>
+              <tr><td><span class="pill low">Low</span></td><td>Fewer listings or a very wide range</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="calc" id="calculator">
+          <h3>Try it yourself</h3>
+          <p class="sub">See how Max Buy decides, without the app. In the app, step 1 happens automatically.</p>
+          <form id="calc-form" novalidate>
+            <div class="step"><span class="num">1</span>
+              <div class="field">
+                <label for="c-prices">What are others asking for the same item?</label>
+                <input id="c-prices" type="text" inputmode="decimal" value="40, 45, 50, 55, 60, 65, 90, 120" autocomplete="off">
+                <span class="hint">Search the item on eBay or Depop and type the prices you see, separated by commas. The example is a Carhartt jacket.</span>
+              </div>
+            </div>
+            <div class="step"><span class="num">2</span>
+              <div class="field">
+                <label for="c-sticker">What does the thrift store want for it?</label>
+                <input id="c-sticker" type="number" inputmode="decimal" min="0" step="0.01" value="14">
+                <span class="hint">The price on the store's tag, in dollars.</span>
+              </div>
+            </div>
+            <div class="step"><span class="num">3</span>
+              <div class="grid2">
+                <div class="field">
+                  <label for="c-profit">Profit you want ($)</label>
+                  <input id="c-profit" type="number" inputmode="decimal" min="0" step="1" value="25">
+                </div>
+                <div class="field">
+                  <label for="c-platform">Where you'll sell it</label>
+                  <select id="c-platform">
+                    <option value="depop" selected>Depop</option>
+                    <option value="ebay">eBay</option>
+                    <option value="poshmark">Poshmark</option>
+                    <option value="grailed">Grailed</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label for="c-ship">Shipping you'll pay yourself ($)</label>
+                <input id="c-ship" type="number" inputmode="decimal" min="0" step="0.01" value="0">
+                <span class="hint">Leave at 0 if the buyer pays shipping.</span>
+              </div>
+            </div>
+          </form>
+          <div class="out" aria-live="polite">
+            <p class="out-label">Max Buy says</p>
+            <div class="verdict" id="c-verdict"><div class="call" id="c-call">Buy it</div><div class="conf" id="c-conf"></div></div>
+            <p class="plain" id="c-plain"></p>
+            <dl class="rows">
+              <div class="big"><dt>Most you should pay</dt><dd id="c-max">$17</dd></div>
+              <div><dt>Likely sells for</dt><dd id="c-sell">$49.52</dd></div>
+              <div><dt>Platform fees</dt><dd id="c-fee">$2.08</dd></div>
+              <div class="big"><dt>You'd make at the store's price</dt><dd id="c-profit-out">$33.43</dd></div>
+            </dl>
+            <details class="math"><summary>Show the math</summary><p id="c-why"></p></details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="data" aria-labelledby="data-h">
+      <p class="kicker">Where the numbers come from</p>
+      <h2 id="data-h">Official sources and seller data only</h2>
+      <p class="section-lede">Max Buy combines current marketplace listings, sales that sellers log in the app, and trend signals from official data programs. Some sources are live in development and others are waiting on access approval.</p>
+      <div class="table-wrap">
+        <table class="sources">
+          <thead><tr><th>Source</th><th>What it adds</th><th>How it's used</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>eBay Browse API</td><td>Current listed prices and how many of an item are listed</td><td>The foundation of every price, and supply signals for the Hunt list</td><td><span class="state wait">Access in progress</span></td></tr>
+            <tr><td>Seller-logged sales</td><td>Real sale prices and how long items took to sell</td><td>Corrects estimates over time and powers days to sell</td><td><span class="state on">Built into the app</span></td></tr>
+            <tr><td>Google Trends API</td><td>Search interest by term, region, and season</td><td>Ranks rising brands and styles on the Hunt list, with regional views and seasonal timing</td><td><span class="state wait">Applied for alpha access</span></td></tr>
+            <tr><td>X API</td><td>Public posts about brands and styles</td><td>Spots brands gaining attention</td><td><span class="state later">Planned</span></td></tr>
+            <tr><td>Pinterest Trends API</td><td>Trending fashion keywords</td><td>Adds style and aesthetic trends to the Hunt list</td><td><span class="state later">Planned, needs review</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pledges">
+        <div class="pledge"><h3>No scraping</h3><p>Max Buy does not scrape marketplaces or social platforms. It uses official developer APIs and data sellers enter themselves.</p></div>
+        <div class="pledge"><h3>Relative trends, labeled</h3><p>Search interest is shown as a relative change, such as "up 40% over 8 weeks," never presented as a count of searches.</p></div>
+        <div class="pledge"><h3>Estimates, not promises</h3><p>Every price carries a confidence label, so sellers can see how much data stands behind it.</p></div>
+      </div>
+    </section>
+
+    <section class="band" aria-labelledby="privacy-h">
+      <p class="kicker">Privacy</p>
+      <h2 id="privacy-h">Your inventory stays yours</h2>
+      <p class="section-lede">Sellers trust Max Buy with their photos, costs, and sales. Here's how that data is handled.</p>
+      <div class="privacy">
+        <div><h3>Your items are private</h3><p>Photos, costs, and listings in your closet are visible only to your account.</p></div>
+        <div><h3>Shared sales are anonymous</h3><p>When you log a sale, a copy with only the brand, item, size, price, platform, and time to sell joins a shared pool. It carries no seller or buyer identity.</p></div>
+        <div><h3>No buyer details</h3><p>Imported sales files keep only title, price, and date. Buyer names and addresses are dropped.</p></div>
+        <div><h3>Your photos are honest</h3><p>Background swaps never alter the item, and brand photos are shown only as a private styling reference, never put in your listing.</p></div>
+      </div>
+    </section>
+
+    <section class="band" aria-labelledby="road-h">
+      <p class="kicker">Roadmap</p>
+      <h2 id="road-h">Where Max Buy is now</h2>
+      <p class="section-lede">Max Buy is being built in stages, with the pricing engine first and trend features as data access comes through.</p>
+      <ol class="road">
+        <li class="now"><span class="when">Now</span><h3>Pricing engine</h3><p>Listed-price math, verdicts, fees, and confidence, with tests.</p></li>
+        <li><span class="when">Next</span><h3>Core app</h3><p>Tag reading, listings, measurements, closet, and sales logging.</p></li>
+        <li><span class="when">Then</span><h3>Early access</h3><p>A small group of resellers uses it in real thrift stores.</p></li>
+        <li><span class="when">After</span><h3>Trends and haul</h3><p>Hunt list, Haul mode, and trend signals as APIs are approved.</p></li>
+      </ol>
+    </section>
+
+    <section class="band" id="faq" aria-labelledby="faq-h">
+      <div class="faq">
+        <div>
+          <p class="kicker">FAQ</p>
+          <h2 id="faq-h">Questions, answered</h2>
+          <p class="section-lede">Something not covered here? Email and ask.</p>
+        </div>
+        <div class="faq-groups">
+          <h3>The app</h3>
+          <details><summary>What is Max Buy?</summary><div class="a"><p>A phone app for people who resell secondhand clothing. You photograph an item's tag and the item, and it tells you whether to buy it, the most to pay, what to sell it for, and your profit. Then it writes the listing.</p></div></details>
+          <details><summary>Who is it for?</summary><div class="a"><p>Anyone reselling clothing on Depop, eBay, Poshmark, Grailed, or Facebook Marketplace, from people clearing their own closet to full-time thrift flippers.</p></div></details>
+          <details><summary>Is it available now?</summary><div class="a"><p>Not yet. Max Buy is in development. Early access will open to a small group of resellers first. Email to be added to the list.</p></div></details>
+          <details><summary>How much will it cost?</summary><div class="a"><p>Pricing hasn't been set yet. It will be announced before launch.</p></div></details>
+          <details><summary>Which platforms does it support?</summary><div class="a"><p>Listings can be written for Depop, eBay, Poshmark, Grailed, and Facebook Marketplace. You copy each listing and post it yourself, so Max Buy never needs your marketplace passwords.</p></div></details>
+          <details><summary>Does it work in stores with bad signal?</summary><div class="a"><p>Yes, partly. The app keeps its price table and fee rules on your phone, so typed entries still get a rough verdict. Tag photos wait in a queue and are read when signal returns.</p></div></details>
+
+          <h3>Pricing</h3>
+          <details><summary>Where do the prices come from?</summary><div class="a"><p>Mainly from what an item is currently listed for, marked down because listed prices run higher than actual sale prices. Sales that sellers log in the app correct the estimates over time.</p></div></details>
+          <details><summary>Why not use sold prices directly?</summary><div class="a"><p>Sold-price data from marketplaces is restricted and not openly available to new apps. Max Buy uses listed prices plus real sales logged by its own sellers, and will add official sold-price data if access is granted.</p></div></details>
+          <details><summary>How accurate is it?</summary><div class="a"><p>It depends on how much data exists for an item. Every price has a confidence label. For common items with many listings, estimates are tighter. For rare pieces, Max Buy says the confidence is low and lowers your max buy price to protect you.</p></div></details>
+          <details><summary>What's the difference between the fast and patient price?</summary><div class="a"><p>The fast price is set to sell quickly. The patient price aims for more money but may sit longer. You choose based on whether you need cash or space now.</p></div></details>
+          <details><summary>Does it include platform fees?</summary><div class="a"><p>Yes. Each platform's seller fees are built into the max buy price and your profit, along with any shipping you cover.</p></div></details>
+
+          <h3>Listings and photos</h3>
+          <details><summary>Will it make up details about my item?</summary><div class="a"><p>No. Brand, size, and fabric come from the tag or from you. If the tag can't be read, the field stays blank. The listing writer can only use facts you've confirmed.</p></div></details>
+          <details><summary>Can it get measurements from the tag size?</summary><div class="a"><p>It looks up the brand's size chart or the original product page and pre-fills those numbers as approximate. Then it asks you to tape the two that matter most, like pit to pit and length for a jacket, so your listing has real measurements.</p></div></details>
+          <details><summary>Can I use the brand's model photos in my listing?</summary><div class="a"><p>No. Depop and eBay don't allow stock photos for used items. Max Buy shows the brand's photo privately as a styling reference so you can shoot your own photos the same way.</p></div></details>
+          <details><summary>Does background removal change how the item looks?</summary><div class="a"><p>No. Only the background changes. The item's colors, wear, and details stay exactly as photographed, and your original photo is always kept.</p></div></details>
+
+          <h3>Data and privacy</h3>
+          <details><summary>Does Max Buy scrape other sites?</summary><div class="a"><p>No. It uses official developer APIs and information sellers enter themselves.</p></div></details>
+          <details><summary>Who can see my inventory?</summary><div class="a"><p>Only you. When you log a sale, an anonymous copy with no seller or buyer identity is added to a shared pool that improves prices for everyone.</p></div></details>
+          <details><summary>Can I import my past sales?</summary><div class="a"><p>Yes. Export your sales history from Depop or eBay as a spreadsheet file and import it. Max Buy keeps the item, price, and date, and drops buyer details.</p></div></details>
+          <details><summary>How are trends measured?</summary><div class="a"><p>From listing supply on eBay, sales logged in the app, and search and social interest from official trend data programs as access is approved. Trends are shown as relative changes with the reason each item made the list.</p></div></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="contact" aria-labelledby="contact-h">
+      <div class="contact">
+        <div>
+          <p class="kicker" style="color: color-mix(in srgb, var(--paper) 60%, transparent);">Contact</p>
+          <h2 id="contact-h">Get early access</h2>
+          <p>Email to join the early access list, share feedback as a reseller, or ask about partnerships and data access.</p>
+          <p class="mail" id="mail">berto.terrell.2@gmail.com</p>
+          <button class="copy" id="copy-mail" type="button">Copy email</button>
+        </div>
+        <ul>
+          <li>Early access for resellers</li>
+          <li>Feedback and feature requests</li>
+          <li>Partnerships and data access</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Max Buy · Built by Roberto Terrell Jr. · Washington, DC</span>
+    <span>In development · 2026</span>
+  </footer>
+</div>
+
+<script>
+/* Max Buy pricing engine. Pure functions, no DOM. */
+const FEES = {
+  depop:    { label: 'Depop',    note: 'No selling fee for US sellers. 3.3% + $0.45 payment processing.',
+              fee: p => 0.033 * p + 0.45 },
+  ebay:     { label: 'eBay',     note: '13.6% final value fee in most categories, plus $0.30 per order up to $10 or $0.40 above.',
+              fee: p => 0.136 * p + (p <= 10 ? 0.30 : 0.40) },
+  poshmark: { label: 'Poshmark', note: '$2.95 flat under $15. 20% from $15 up.',
+              fee: p => (p < 15 ? 2.95 : 0.20 * p) },
+  grailed:  { label: 'Grailed',  note: '6% under $120 (minimum $1.99), 9% from $120, plus 3.49% + $0.49 processing.',
+              fee: p => (p < 120 ? Math.max(1.99, 0.06 * p) : 0.09 * p) + 0.0349 * p + 0.49 },
+  custom:   { label: 'Custom',   note: 'Your own percent and flat fee.', fee: null }
+};
+
+function feeFor(platform, price, settings) {
+  if (!(price > 0)) return 0;
+  if (platform === 'custom' || !FEES[platform]) {
+    const pct = Number(settings && settings.customPct) || 0;
+    const fixed = Number(settings && settings.customFixed) || 0;
+    return price * pct / 100 + fixed;
+  }
+  return FEES[platform].fee(price);
+}
+
+function sortNums(a) { return a.slice().sort((x, y) => x - y); }
+function quantile(arr, q) {
+  if (!arr.length) return null;
+  const s = sortNums(arr), pos = (s.length - 1) * q, lo = Math.floor(pos), hi = Math.ceil(pos);
+  return s[lo] + (s[hi] - s[lo]) * (pos - lo);
+}
+function median(arr) { return quantile(arr, 0.5); }
+
+/* "35, 42 48" -> [35, 42, 48]. Ignores anything that is not a positive number. */
+function parsePrices(text) {
+  return String(text || '').split(/[\s,;]+/).map(t => parseFloat(t.replace(/[^0-9.]/g, '')))
+    .filter(n => isFinite(n) && n > 0);
+}
+
+const FLAWS = {
+  stain:   { label: 'Stain',          pct: 20 },
+  hole:    { label: 'Hole or tear',   pct: 30 },
+  fading:  { label: 'Fading',         pct: 10 },
+  pilling: { label: 'Pilling',        pct: 10 },
+  button:  { label: 'Missing button', pct: 10 },
+  zipper:  { label: 'Broken zipper',  pct: 25 },
+  odor:    { label: 'Odor',           pct: 10 }
+};
+function flawDiscount(keys) {
+  let keep = 1;
+  (keys || []).forEach(k => { if (FLAWS[k]) keep *= 1 - FLAWS[k].pct / 100; });
+  return Math.min(0.6, 1 - keep);
+}
+
+const DEFAULT_MD_FACTOR = 0.5;
+
+/* With 10+ listings, drop the cheapest 5% and priciest 5% (junk and wishful prices). */
+function trimListed(prices) {
+  const s = sortNums(prices || []);
+  if (s.length < 10) return s;
+  const lo = quantile(s, 0.05), hi = quantile(s, 0.95);
+  return s.filter(p => p >= lo && p <= hi);
+}
+function mean(arr) { return arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null; }
+
+/*
+  Listed prices are the foundation.
+  center   = average of the median and the mean of all listed prices
+  spread   = (75th percentile - 25th percentile) / median
+  markdown = spread x factor, kept between 5% and 35%  (factor starts at 0.5)
+  sell point = center x (1 - markdown)
+*/
+function listedRange(prices, factor) {
+  const t = trimListed(prices);
+  if (!t.length) return null;
+  const med = median(t), avg = mean(t), center = (med + avg) / 2;
+  const f = (factor === undefined || factor === null) ? DEFAULT_MD_FACTOR : factor;
+  const spread = med > 0 ? (quantile(t, 0.75) - quantile(t, 0.25)) / med : 0;
+  const md = Math.max(0.05, Math.min(0.35, spread * f));
+  return { n: t.length, rawN: (prices || []).length, median: med, mean: avg, center, spread,
+    markdownPct: Math.round(md * 100), expected: center * (1 - md),
+    fast: center * (1 - Math.min(0.5, md * 1.5)), patient: center };
+}
+
+/*
+  Logged sales tune the factor. Each sample is { sold, center, spread } saved from the scan.
+  After 10 sales the factor moves to the median of (needed markdown / spread).
+*/
+function tuneFactor(samples, fallback) {
+  const base = (fallback === undefined || fallback === null) ? DEFAULT_MD_FACTOR : fallback;
+  const fs = (samples || []).filter(x => x && x.center > 0 && x.spread > 0 && x.sold > 0)
+    .map(x => (1 - x.sold / x.center) / x.spread);
+  if (fs.length < 10) return { factor: base, n: fs.length, tuned: false };
+  return { factor: Math.max(0, Math.min(1.5, Math.round(median(fs) * 100) / 100)), n: fs.length, tuned: true };
+}
+
+/*
+  Blend the sources into one expected sale price.
+  in: { asking:[listed prices], mdFactor, sales:[n], sold:[n], starter:{low,high,checked}|null, flaws:[keys] }
+*/
+function estimate(inp) {
+  const sold = inp.sold || [], sales = inp.sales || [], asking = inp.asking || [];
+  const lr = listedRange(asking, inp.mdFactor);
+  const sources = [];
+  if (lr) sources.push({ key: 'listed', n: lr.rawN,
+    label: 'Listed prices, ' + lr.rawN + ' listings, marked down ' + lr.markdownPct + '% from the median and mean',
+    value: lr.expected, w: Math.min(lr.rawN, 10) * 0.3 });
+  if (sales.length) sources.push({ key: 'sales', label: 'Logged sales of matching items', n: sales.length,
+    value: median(sales), w: Math.min(sales.length, 5) });
+  if (sold.length) sources.push({ key: 'sold', label: 'eBay sold prices you checked', n: sold.length,
+    value: median(sold), w: Math.min(sold.length, 5) });
+  if (inp.starter && inp.starter.high > 0) sources.push({ key: 'starter', n: 1,
+    label: 'Starter price table' + (inp.starter.checked ? ' (checked)' : ' (estimate, not checked)'),
+    value: (inp.starter.low + inp.starter.high) / 2, w: inp.starter.checked ? 2 : 0.5 });
+  if (!sources.length) return null;
+
+  const wsum = sources.reduce((a, s) => a + s.w, 0);
+  const base = sources.reduce((a, s) => a + s.value * s.w, 0) / wsum;
+  const realN = sold.length + sales.length;
+  let conf = 'low';
+  if (realN >= 3 || (lr && lr.rawN >= 15 && lr.spread <= 0.4)) conf = 'high';
+  else if (realN >= 1 || (lr && lr.rawN >= 6 && lr.spread <= 0.8) || (inp.starter && inp.starter.checked)) conf = 'medium';
+
+  const keep = 1 - flawDiscount(inp.flaws);
+  const real = sold.concat(sales);
+  const expected = base * keep;
+  let fast, patient;
+  if (real.length >= 4) { fast = quantile(real, 0.25) * keep; patient = quantile(real, 0.75) * keep; }
+  else if (lr && lr.n >= 4) { fast = lr.fast * keep; patient = lr.patient * keep; }
+  else { fast = expected * 0.85; patient = expected * 1.15; }
+  return { expected, fast: Math.min(fast, expected), patient: Math.max(patient, expected), conf, sources, realN };
+}
+
+const HAIRCUT = { high: 1, medium: 0.9, low: 0.75 };
+
+/* in: { expected, conf, platform, shipCover, minProfit, sticker, settings } */
+function verdict(v) {
+  const ship = Number(v.shipCover) || 0, minProfit = Number(v.minProfit) || 0;
+  const safeSale = v.expected * (HAIRCUT[v.conf] || 0.75);
+  const safeNet = safeSale - feeFor(v.platform, safeSale, v.settings) - ship;
+  const maxBuy = Math.max(0, Math.floor(safeNet - minProfit));
+  const fee = feeFor(v.platform, v.expected, v.settings);
+  const netSale = v.expected - fee - ship;
+  const sticker = (v.sticker === null || v.sticker === undefined || v.sticker === '') ? null : Number(v.sticker);
+  let call = 'none';
+  if (maxBuy <= 0) call = 'leave';
+  else if (sticker !== null && isFinite(sticker)) {
+    if (sticker <= maxBuy) call = 'buy';
+    else if (sticker <= Math.max(maxBuy * 1.3, maxBuy + 5)) call = 'haggle';
+    else call = 'leave';
+  }
+  return { call, maxBuy, fee, netSale, safeSale,
+    profitAtSticker: (sticker !== null && isFinite(sticker)) ? netSale - sticker : null };
+}
+
+
+(function () {
+  const $ = id => document.getElementById(id);
+  const money = n => '$' + (Math.round(n * 100) / 100).toFixed(2);
+  const ids = ['c-prices', 'c-sticker', 'c-profit', 'c-platform', 'c-ship'];
+  function run() {
+    const prices = parsePrices($('c-prices').value);
+    const stickerRaw = $('c-sticker').value;
+    const card = $('c-verdict');
+    if (!prices.length) {
+      card.className = 'verdict none';
+      $('c-call').textContent = 'Add prices';
+      $('c-conf').textContent = '';
+      $('c-plain').textContent = 'Type at least one price from step 1 to get an answer.';
+      ['c-max', 'c-sell', 'c-fee', 'c-profit-out'].forEach(k => $(k).textContent = '–');
+      $('c-why').textContent = '';
+      return;
+    }
+    const e = estimate({ asking: prices });
+    const sticker = stickerRaw === '' ? null : Number(stickerRaw);
+    const v = verdict({ expected: e.expected, conf: e.conf, platform: $('c-platform').value,
+      shipCover: Number($('c-ship').value) || 0, minProfit: Number($('c-profit').value) || 0, sticker });
+    const n = prices.length, pl = $('c-platform').selectedOptions[0].textContent;
+    const confText = { high: 'Solid estimate', medium: 'Fair estimate', low: 'Rough estimate' }[e.conf];
+    card.className = 'verdict ' + (v.call === 'buy' ? '' : v.call);
+    let call, plain;
+    if (v.call === 'buy') { call = 'Buy it'; plain = 'At $' + sticker + ' you make about ' + money(v.profitAtSticker) + ' after ' + pl + ' fees, which beats your goal.'; }
+    else if (v.call === 'haggle') { call = 'Haggle'; plain = 'Close, but $' + sticker + ' is a bit high. Ask for $' + v.maxBuy + ' or less to hit your profit goal.'; }
+    else if (v.call === 'leave') { call = 'Leave it'; plain = v.maxBuy <= 0 ? 'Even for free, this wouldn\'t make your profit goal after fees.' : 'At $' + sticker + ' you\'d make less than you want. It\'s only worth it at $' + v.maxBuy + ' or less.'; }
+    else { call = 'Add a price'; plain = 'Add the store\'s price in step 2 to get buy, haggle, or leave it. You can pay up to $' + v.maxBuy + '.'; }
+    $('c-call').textContent = call;
+    $('c-conf').textContent = confText + '\nfrom ' + n + ' listing' + (n === 1 ? '' : 's');
+    $('c-plain').textContent = plain;
+    $('c-max').textContent = '$' + v.maxBuy;
+    $('c-sell').textContent = money(e.expected);
+    $('c-fee').textContent = money(v.fee);
+    $('c-profit-out').textContent = v.profitAtSticker === null ? '–' : money(v.profitAtSticker);
+    const lr = listedRange(prices);
+    $('c-why').textContent = 'Middle of the listed prices: ' + money(lr.center) + ' (median ' + money(lr.median) + ', average ' + money(lr.mean) + '). ' +
+      'Listed prices run higher than sale prices, so it marks that down ' + lr.markdownPct + '% based on how spread out the prices are, giving ' + money(e.expected) + '. ' +
+      'Then it subtracts fees, any shipping you pay, and your profit goal' + (e.conf === 'high' ? '' : ', plus a safety cushion because the estimate is ' + confText.toLowerCase()) + '.';
+  }
+  ids.forEach(id => { $(id).addEventListener('input', run); $(id).addEventListener('change', run); });
+  $('calc-form').addEventListener('submit', ev => ev.preventDefault());
+  run();
+
+  $('copy-mail').addEventListener('click', async () => {
+    const btn = $('copy-mail');
+    try { await navigator.clipboard.writeText($('mail').textContent); btn.textContent = 'Copied'; }
+    catch (err) { btn.textContent = 'Select the email to copy'; }
+    setTimeout(() => { btn.textContent = 'Copy email'; }, 2000);
+  });
+})();
+</script>
+</body>
+</html>
